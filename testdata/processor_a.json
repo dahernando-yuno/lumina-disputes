@@ -1,0 +1,41 @@
+[
+  {
+    "dispute_id": "disp-A001",
+    "amount_cents": 15000,
+    "currency": "USD",
+    "reason": {"code": "4837", "description": "Unauthorized transaction"},
+    "transaction": {"id": "txn-A001", "booking_date": "2025-09-15"},
+    "booking": {"origin": "Bangkok", "destination": "Singapore"},
+    "customer_id": "cust-A001",
+    "filing_date": "2025-10-01",
+    "dispute_deadline": "2025-11-01",
+    "status": "open",
+    "card_network": "visa"
+  },
+  {
+    "dispute_id": "disp-A002",
+    "amount_cents": 45050,
+    "currency": "SGD",
+    "reason": {"code": "4853", "description": "Not as described"},
+    "transaction": {"id": "txn-A002", "booking_date": "2025-09-20"},
+    "booking": {"origin": "Manila", "destination": "Tokyo"},
+    "customer_id": "cust-A002",
+    "filing_date": "2025-10-05",
+    "dispute_deadline": "2025-11-05",
+    "status": "under_review",
+    "card_network": "mastercard"
+  },
+  {
+    "dispute_id": "disp-A003",
+    "amount_cents": 8900,
+    "currency": "THB",
+    "reason": {"code": "10.4", "description": "Fraud — card-absent environment"},
+    "transaction": {"id": "txn-A003", "booking_date": "2025-10-01"},
+    "booking": {"origin": "Jakarta", "destination": "Bali"},
+    "customer_id": "cust-A003",
+    "filing_date": "2025-10-15",
+    "dispute_deadline": "2025-11-15",
+    "status": "open",
+    "card_network": "visa"
+  }
+]

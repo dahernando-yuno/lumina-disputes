@@ -1,0 +1,27 @@
+TRAVEL SECURE DISPUTE NOTIFICATION
+
+Dispute ID: disp-C001
+Transaction ID: txn-C001
+Amount: USD 320.00
+Reason Code: 4837
+Filing Date: 05-Oct-2025
+Deadline: 05-Nov-2025
+Route: Bangkok to Singapore
+Customer ID: cust-C001
+Booking Date: 15-Sep-2025
+Status: Open
+Card Network: visa
+
+---
+
+Dispute ID: disp-C002
+Transaction ID: txn-C002
+Amount: SGD 1,250.00
+Reason Code: 4855
+Filing Date: 10-Oct-2025
+Deadline: 10-Nov-2025
+Route: Manila to Tokyo
+Customer ID: cust-C002
+Booking Date: 20-Sep-2025
+Status: Under_review
+Card Network: mastercard
