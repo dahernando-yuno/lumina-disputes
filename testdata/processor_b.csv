@@ -1,0 +1,4 @@
+dispute_id,transaction_id,amount,currency,reason_code,filing_date,dispute_deadline,origin_city,destination_city,booking_date,customer_id,status,card_network
+disp-B001,txn-B001,250.00,USD,4831,2025-10-02,2025-11-02,KualaLumpur,Bangkok,2025-09-10,cust-B001,open,visa
+disp-B002,txn-B002,175.50,PHP,13.1,2025-10-08,2025-11-08,Singapore,Manila,2025-09-25,cust-B002,lost,mastercard
+disp-B003,txn-B003,890.00,MYR,4808,2025-10-12,2025-11-12,HoChiMinhCity,Bangkok,2025-09-30,cust-B003,won,amex

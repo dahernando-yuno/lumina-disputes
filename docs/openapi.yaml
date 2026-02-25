@@ -1,0 +1,988 @@
+openapi: "3.0.3"
+info:
+  title: Lumina Travel Dispute Intelligence API
+  description: Real-time chargeback intelligence for Southeast Asia travel operations
+  version: "1.0.0"
+servers:
+  - url: http://localhost:8080
+    description: Local development
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      operationId: healthCheck
+      tags: [System]
+      responses:
+        "200":
+          description: Server is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  chargebacks:
+                    type: integer
+                    example: 520
+
+  /api/v1/ingest/{format}:
+    post:
+      summary: Ingest chargebacks from a processor
+      operationId: ingestChargebacks
+      tags: [Ingestion]
+      parameters:
+        - name: format
+          in: path
+          required: true
+          description: Processor format identifier
+          schema:
+            type: string
+            enum: [processor_a, processor_b, processor_c, processor_d]
+      requestBody:
+        required: true
+        description: >
+          Raw chargeback data in the processor's native format.
+          processor_a: JSON webhook payload.
+          processor_b: CSV with header row.
+          processor_c: Plain-text email body.
+          processor_d: JSON polling response.
+        content:
+          application/json:
+            schema:
+              type: object
+          text/csv:
+            schema:
+              type: string
+          text/plain:
+            schema:
+              type: string
+      responses:
+        "200":
+          description: Ingestion result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestResultEnvelope'
+        "400":
+          description: Unknown format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "422":
+          description: Parse error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/chargebacks:
+    get:
+      summary: List chargebacks with optional filters
+      operationId: listChargebacks
+      tags: [Chargebacks]
+      parameters:
+        - $ref: '#/components/parameters/StartDate'
+        - $ref: '#/components/parameters/EndDate'
+        - $ref: '#/components/parameters/Processor'
+        - $ref: '#/components/parameters/ReasonCategory'
+        - $ref: '#/components/parameters/Currency'
+        - $ref: '#/components/parameters/Status'
+        - $ref: '#/components/parameters/CustomerID'
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Destination'
+      responses:
+        "200":
+          description: List of chargebacks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChargebackListEnvelope'
+
+  /api/v1/chargebacks/{id}:
+    get:
+      summary: Get a chargeback by ID
+      operationId: getChargeback
+      tags: [Chargebacks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Chargeback ID (e.g. cb-SEED-0001)
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Single chargeback
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChargebackEnvelope'
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/analytics/reason-codes:
+    get:
+      summary: Top reason codes by count
+      operationId: reasonCodes
+      tags: [Analytics]
+      parameters:
+        - name: limit
+          in: query
+          description: Maximum number of reason codes to return
+          schema:
+            type: integer
+            default: 10
+        - $ref: '#/components/parameters/StartDate'
+        - $ref: '#/components/parameters/EndDate'
+        - $ref: '#/components/parameters/Processor'
+        - $ref: '#/components/parameters/ReasonCategory'
+        - $ref: '#/components/parameters/Currency'
+        - $ref: '#/components/parameters/Status'
+      responses:
+        "200":
+          description: Reason code aggregations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReasonCodeListEnvelope'
+
+  /api/v1/analytics/trends:
+    get:
+      summary: Chargeback trends over time
+      operationId: trends
+      tags: [Analytics]
+      parameters:
+        - name: granularity
+          in: query
+          description: Time grouping granularity
+          schema:
+            type: string
+            enum: [daily, weekly]
+            default: daily
+        - $ref: '#/components/parameters/StartDate'
+        - $ref: '#/components/parameters/EndDate'
+        - $ref: '#/components/parameters/Processor'
+      responses:
+        "200":
+          description: Trend points
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendListEnvelope'
+
+  /api/v1/analytics/by-processor:
+    get:
+      summary: Chargebacks grouped by processor
+      operationId: byProcessor
+      tags: [Analytics]
+      parameters:
+        - $ref: '#/components/parameters/StartDate'
+        - $ref: '#/components/parameters/EndDate'
+      responses:
+        "200":
+          description: Processor aggregations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProcessorAggListEnvelope'
+
+  /api/v1/analytics/repeat-offenders:
+    get:
+      summary: Customers with multiple disputes
+      operationId: repeatOffenders
+      tags: [Analytics]
+      parameters:
+        - name: min_disputes
+          in: query
+          description: Minimum number of disputes to qualify as a repeat offender
+          schema:
+            type: integer
+            default: 3
+        - $ref: '#/components/parameters/StartDate'
+        - $ref: '#/components/parameters/EndDate'
+      responses:
+        "200":
+          description: Repeat offender list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepeatOffenderListEnvelope'
+
+  /api/v1/analytics/high-risk-routes:
+    get:
+      summary: Routes with above-average dispute rates
+      operationId: highRiskRoutes
+      tags: [Analytics]
+      parameters:
+        - $ref: '#/components/parameters/StartDate'
+        - $ref: '#/components/parameters/EndDate'
+      responses:
+        "200":
+          description: Route risk list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RouteRiskListEnvelope'
+
+  /api/v1/analytics/route-spikes:
+    get:
+      summary: Routes with recent dispute spikes
+      operationId: routeSpikes
+      tags: [Analytics]
+      parameters:
+        - name: recent_days
+          in: query
+          description: Number of days in the recent window
+          schema:
+            type: integer
+            default: 30
+        - name: prior_days
+          in: query
+          description: Number of days in the prior comparison window
+          schema:
+            type: integer
+            default: 30
+      responses:
+        "200":
+          description: Route spike analysis
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RouteSpikeListEnvelope'
+
+  /api/v1/analytics/win-rates:
+    get:
+      summary: Win rates by reason category
+      operationId: winRates
+      tags: [Analytics]
+      parameters:
+        - $ref: '#/components/parameters/StartDate'
+        - $ref: '#/components/parameters/EndDate'
+      responses:
+        "200":
+          description: Win rate aggregations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WinRateAggListEnvelope'
+
+  /api/v1/analytics/status-summary:
+    get:
+      summary: Status breakdown
+      operationId: statusSummary
+      tags: [Analytics]
+      parameters:
+        - $ref: '#/components/parameters/StartDate'
+        - $ref: '#/components/parameters/EndDate'
+      responses:
+        "200":
+          description: Status breakdown
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusBreakdownListEnvelope'
+
+  /api/v1/dashboard:
+    get:
+      summary: Composite dashboard with KPIs
+      operationId: dashboard
+      tags: [Dashboard]
+      responses:
+        "200":
+          description: Dashboard data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+
+  /api/v1/alerts:
+    get:
+      summary: List active alerts
+      operationId: listAlerts
+      tags: [Alerts]
+      responses:
+        "200":
+          description: Alert list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertListEnvelope'
+
+  /api/v1/alerts/evaluate:
+    post:
+      summary: Evaluate all alert rules
+      operationId: evaluateAlerts
+      tags: [Alerts]
+      responses:
+        "200":
+          description: Newly triggered alerts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertListEnvelope'
+
+  /api/v1/predict/win-rate:
+    post:
+      summary: Predict win rate for a dispute
+      operationId: predictWinRate
+      tags: [Prediction]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Chargeback'
+      responses:
+        "200":
+          description: Win rate prediction
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PredictionEnvelope'
+        "400":
+          description: Invalid request body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  parameters:
+    StartDate:
+      name: start_date
+      in: query
+      description: Filter chargebacks filed on or after this date (RFC 3339, e.g. 2025-08-01)
+      schema:
+        type: string
+        format: date
+    EndDate:
+      name: end_date
+      in: query
+      description: Filter chargebacks filed on or before this date (RFC 3339, e.g. 2026-01-31)
+      schema:
+        type: string
+        format: date
+    Processor:
+      name: processor
+      in: query
+      description: Filter by processor ID
+      schema:
+        type: string
+        enum: [processor_a, processor_b, processor_c, processor_d]
+    ReasonCategory:
+      name: reason_category
+      in: query
+      description: Filter by reason category
+      schema:
+        type: string
+        enum: [fraud, authorization_error, processing_error, consumer_dispute]
+    Currency:
+      name: currency
+      in: query
+      description: Filter by currency code
+      schema:
+        type: string
+        enum: [USD, SGD, THB, PHP, MYR]
+    Status:
+      name: status
+      in: query
+      description: Filter by chargeback status
+      schema:
+        type: string
+        enum: [open, won, lost, under_review]
+    CustomerID:
+      name: customer_id
+      in: query
+      description: Filter by customer ID
+      schema:
+        type: string
+    Origin:
+      name: origin
+      in: query
+      description: Filter by origin city
+      schema:
+        type: string
+    Destination:
+      name: destination
+      in: query
+      description: Filter by destination city
+      schema:
+        type: string
+
+  schemas:
+    Chargeback:
+      type: object
+      properties:
+        id:
+          type: string
+          example: cb-SEED-0001
+        transaction_id:
+          type: string
+          example: txn-SEED-0001
+        amount:
+          type: number
+          format: double
+          example: 845.23
+        currency:
+          type: string
+          example: USD
+        reason_code:
+          type: string
+          example: "10.4"
+        reason_category:
+          type: string
+          enum: [fraud, authorization_error, processing_error, consumer_dispute]
+          example: fraud
+        filing_date:
+          type: string
+          format: date-time
+          example: "2025-10-15T14:30:00Z"
+        dispute_deadline:
+          type: string
+          format: date-time
+          example: "2025-12-14T14:30:00Z"
+        processor_id:
+          type: string
+          example: processor_a
+        origin_city:
+          type: string
+          example: Bangkok
+        destination_city:
+          type: string
+          example: Singapore
+        booking_date:
+          type: string
+          format: date-time
+          example: "2025-09-01T10:00:00Z"
+        customer_id:
+          type: string
+          example: cust-R001
+        status:
+          type: string
+          enum: [open, won, lost, under_review]
+          example: open
+        card_network:
+          type: string
+          example: visa
+        description:
+          type: string
+          example: Unauthorized charge
+
+    Alert:
+      type: object
+      properties:
+        id:
+          type: string
+          example: a1b2c3d4e5f6a1b2c3d4e5f6
+        severity:
+          type: string
+          enum: [critical, high, medium, low]
+          example: critical
+        type:
+          type: string
+          enum: [rate_threshold, repeat_offender, route_spike, deadline_approaching]
+          example: rate_threshold
+        message:
+          type: string
+          example: "Chargeback rate of 2.08% exceeds threshold of 1.50%"
+        details:
+          description: Additional context (varies by alert type)
+        suggested_action:
+          type: string
+          example: Review recent chargebacks and identify common patterns
+        created_at:
+          type: string
+          format: date-time
+
+    WinRatePrediction:
+      type: object
+      properties:
+        estimated_win_rate:
+          type: number
+          format: double
+          example: 0.35
+        confidence:
+          type: string
+          enum: [high, medium, low]
+          example: medium
+        factors:
+          type: array
+          items:
+            type: string
+          example:
+            - "fraud disputes are harder to win"
+            - "customer has multiple prior disputes"
+
+    IngestResult:
+      type: object
+      properties:
+        format:
+          type: string
+          example: processor_a
+        received:
+          type: integer
+          example: 10
+        inserted:
+          type: integer
+          example: 8
+        duplicates:
+          type: integer
+          example: 2
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParseError'
+
+    ParseError:
+      type: object
+      properties:
+        record:
+          type: integer
+          example: 3
+        reason:
+          type: string
+          example: "missing required field: transaction_id"
+
+    ReasonCodeAgg:
+      type: object
+      properties:
+        reason_code:
+          type: string
+          example: "10.4"
+        reason_category:
+          type: string
+          example: fraud
+        count:
+          type: integer
+          example: 87
+        total_amount:
+          type: number
+          format: double
+          example: 73542.10
+
+    ProcessorAgg:
+      type: object
+      properties:
+        processor_id:
+          type: string
+          example: processor_a
+        count:
+          type: integer
+          example: 210
+        total_amount:
+          type: number
+          format: double
+          example: 189432.50
+        chargeback_rate:
+          type: number
+          format: double
+          example: 0.84
+
+    TrendPoint:
+      type: object
+      properties:
+        period:
+          type: string
+          description: Date (YYYY-MM-DD) for daily, or ISO week (YYYY-Www) for weekly
+          example: "2025-10-15"
+        count:
+          type: integer
+          example: 12
+        amount:
+          type: number
+          format: double
+          example: 10234.56
+        chargeback_rate:
+          type: number
+          format: double
+          example: 0.05
+
+    RouteRisk:
+      type: object
+      properties:
+        origin_city:
+          type: string
+          example: Bangkok
+        destination_city:
+          type: string
+          example: Singapore
+        count:
+          type: integer
+          example: 45
+        total_amount:
+          type: number
+          format: double
+          example: 38921.44
+        dispute_rate:
+          type: number
+          format: double
+          example: 45.0
+        rate_vs_platform_avg:
+          type: number
+          format: double
+          description: Multiplier vs platform average (e.g. 1.73 means 73% above average)
+          example: 1.73
+
+    RepeatOffender:
+      type: object
+      properties:
+        customer_id:
+          type: string
+          example: cust-R001
+        dispute_count:
+          type: integer
+          example: 6
+        total_amount:
+          type: number
+          format: double
+          example: 5432.10
+        reason_codes:
+          type: array
+          items:
+            type: string
+          example: ["10.4", "4837", "13.1"]
+
+    RouteSpike:
+      type: object
+      properties:
+        origin_city:
+          type: string
+          example: Manila
+        destination_city:
+          type: string
+          example: Tokyo
+        recent_count:
+          type: integer
+          example: 15
+        prior_count:
+          type: integer
+          example: 5
+        change_percent:
+          type: number
+          format: double
+          example: 200.0
+
+    WinRateAgg:
+      type: object
+      properties:
+        reason_category:
+          type: string
+          example: processing_error
+        total:
+          type: integer
+          example: 48
+        won:
+          type: integer
+          example: 30
+        lost:
+          type: integer
+          example: 18
+        win_rate:
+          type: number
+          format: double
+          example: 62.50
+
+    StatusBreakdown:
+      type: object
+      properties:
+        status:
+          type: string
+          example: open
+        count:
+          type: integer
+          example: 156
+        percentage:
+          type: number
+          format: double
+          example: 30.0
+
+    Dashboard:
+      type: object
+      properties:
+        total_chargebacks:
+          type: integer
+          example: 520
+        total_transactions:
+          type: integer
+          example: 25000
+        chargeback_rate:
+          type: number
+          format: double
+          example: 2.08
+        top_reason_codes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReasonCodeAgg'
+        status_summary:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusBreakdown'
+        chargebacks_by_processor:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProcessorAgg'
+
+    Meta:
+      type: object
+      properties:
+        total:
+          type: integer
+          description: Total number of records in the store
+          example: 520
+        filtered:
+          type: integer
+          description: Number of records matching the applied filters
+          example: 87
+        request_id:
+          type: string
+          description: Unique hex-encoded request identifier
+          example: a1b2c3d4e5f6a7b8
+
+    ErrorResponse:
+      type: object
+      properties:
+        data:
+          nullable: true
+        error:
+          type: string
+          example: "unknown format: processor_x"
+
+    # --- Envelope wrappers ---
+
+    IngestResultEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/IngestResult'
+        meta:
+          $ref: '#/components/schemas/Meta'
+        filters_applied:
+          type: object
+          additionalProperties:
+            type: string
+        error:
+          type: string
+          nullable: true
+
+    ChargebackListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Chargeback'
+        meta:
+          $ref: '#/components/schemas/Meta'
+        filters_applied:
+          type: object
+          additionalProperties:
+            type: string
+        error:
+          type: string
+          nullable: true
+
+    ChargebackEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Chargeback'
+        meta:
+          $ref: '#/components/schemas/Meta'
+        filters_applied:
+          type: object
+          additionalProperties:
+            type: string
+        error:
+          type: string
+          nullable: true
+
+    ReasonCodeListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReasonCodeAgg'
+        meta:
+          $ref: '#/components/schemas/Meta'
+        filters_applied:
+          type: object
+          additionalProperties:
+            type: string
+        error:
+          type: string
+          nullable: true
+
+    TrendListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrendPoint'
+        meta:
+          $ref: '#/components/schemas/Meta'
+        filters_applied:
+          type: object
+          additionalProperties:
+            type: string
+        error:
+          type: string
+          nullable: true
+
+    ProcessorAggListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProcessorAgg'
+        meta:
+          $ref: '#/components/schemas/Meta'
+        filters_applied:
+          type: object
+          additionalProperties:
+            type: string
+        error:
+          type: string
+          nullable: true
+
+    RepeatOffenderListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RepeatOffender'
+        meta:
+          $ref: '#/components/schemas/Meta'
+        filters_applied:
+          type: object
+          additionalProperties:
+            type: string
+        error:
+          type: string
+          nullable: true
+
+    RouteRiskListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RouteRisk'
+        meta:
+          $ref: '#/components/schemas/Meta'
+        filters_applied:
+          type: object
+          additionalProperties:
+            type: string
+        error:
+          type: string
+          nullable: true
+
+    RouteSpikeListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RouteSpike'
+        meta:
+          $ref: '#/components/schemas/Meta'
+        filters_applied:
+          type: object
+          additionalProperties:
+            type: string
+        error:
+          type: string
+          nullable: true
+
+    WinRateAggListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/WinRateAgg'
+        meta:
+          $ref: '#/components/schemas/Meta'
+        filters_applied:
+          type: object
+          additionalProperties:
+            type: string
+        error:
+          type: string
+          nullable: true
+
+    StatusBreakdownListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusBreakdown'
+        meta:
+          $ref: '#/components/schemas/Meta'
+        filters_applied:
+          type: object
+          additionalProperties:
+            type: string
+        error:
+          type: string
+          nullable: true
+
+    DashboardEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Dashboard'
+        meta:
+          $ref: '#/components/schemas/Meta'
+        filters_applied:
+          type: object
+          additionalProperties:
+            type: string
+        error:
+          type: string
+          nullable: true
+
+    AlertListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Alert'
+        meta:
+          $ref: '#/components/schemas/Meta'
+        filters_applied:
+          type: object
+          additionalProperties:
+            type: string
+        error:
+          type: string
+          nullable: true
+
+    PredictionEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/WinRatePrediction'
+        meta:
+          $ref: '#/components/schemas/Meta'
+        filters_applied:
+          type: object
+          additionalProperties:
+            type: string
+        error:
+          type: string
+          nullable: true

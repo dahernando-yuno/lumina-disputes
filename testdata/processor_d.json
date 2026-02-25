@@ -1,0 +1,50 @@
+[
+  {
+    "dispute_id": "disp-D001",
+    "transaction_id": "txn-D001",
+    "amount": "199.99",
+    "currency": "USD",
+    "reason_code": "10.4",
+    "filing_date": "2025-10-03",
+    "dispute_deadline": "2025-11-03",
+    "route_from": "Jakarta",
+    "route_to": "KualaLumpur",
+    "booking_date": "2025-09-12",
+    "customer_id": "cust-D001",
+    "dispute_status": "open",
+    "card_network": "visa",
+    "description": "Cardholder does not recognize transaction"
+  },
+  {
+    "dispute_id": "disp-D002",
+    "transaction_id": "txn-D002",
+    "amount": "550.00",
+    "currency": "THB",
+    "reason_code": "4834",
+    "filing_date": "2025-10-07",
+    "dispute_deadline": "2025-11-07",
+    "route_from": "PhnomPenh",
+    "route_to": "Bangkok",
+    "booking_date": "2025-09-20",
+    "customer_id": "cust-D002",
+    "dispute_status": "resolved_merchant",
+    "card_network": "mastercard",
+    "description": "Processing error on duplicate charge"
+  },
+  {
+    "dispute_id": "disp-D003",
+    "transaction_id": "txn-D003",
+    "amount": "75.00",
+    "currency": "MYR",
+    "reason_code": "13.1",
+    "filing_date": "2025-10-14",
+    "dispute_deadline": "2025-11-14",
+    "route_from": "Singapore",
+    "route_to": "Hanoi",
+    "booking_date": "2025-10-01",
+    "customer_id": "cust-D003",
+    "dispute_status": "resolved_cardholder",
+    "card_network": "amex",
+    "description": "Service not as described"
+  }
+]

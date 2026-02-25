@@ -94,18 +94,21 @@ func (s *Store) Count() int {
 
 // QueryFilter holds optional filter parameters.
 type QueryFilter struct {
-	StartDate      *time.Time
-	EndDate        *time.Time
-	ProcessorID    *string
-	ReasonCategory *models.ReasonCategory
-	Currency       *string
-	Status         *models.Status
-	CustomerID     *string
-	OriginCity     *string
+	StartDate       *time.Time
+	EndDate         *time.Time
+	ProcessorID     *string
+	ReasonCategory  *models.ReasonCategory
+	Currency        *string
+	Status          *models.Status
+	CustomerID      *string
+	OriginCity      *string
 	DestinationCity *string
+	CardNetwork     *string
+	Limit           int
+	Offset          int
 }
 
-// Query returns all chargebacks matching the filter.
+// Query returns all chargebacks matching the filter (without pagination).
 func (s *Store) Query(f QueryFilter) []models.Chargeback {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -145,6 +148,9 @@ func matchesFilter(cb models.Chargeback, f QueryFilter) bool {
 		return false
 	}
 	if f.DestinationCity != nil && cb.DestinationCity != *f.DestinationCity {
+		return false
+	}
+	if f.CardNetwork != nil && cb.CardNetwork != *f.CardNetwork {
 		return false
 	}
 	return true
@@ -509,6 +515,18 @@ func (s *Store) StatusSummary(f QueryFilter) []StatusBreakdown {
 	}
 	sort.Slice(result, func(i, j int) bool { return result[i].Count > result[j].Count })
 	return result
+}
+
+// GetByID returns a chargeback by its ID.
+func (s *Store) GetByID(id string) (models.Chargeback, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for _, cb := range s.chargebacks {
+		if cb.ID == id {
+			return cb, true
+		}
+	}
+	return models.Chargeback{}, false
 }
 
 // GetAll returns all chargebacks (used for alerting).
